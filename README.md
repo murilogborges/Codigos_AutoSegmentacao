@@ -25,7 +25,7 @@ necessário; o primeiro uso pode baixar modelos grandes e levar tempo.
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-pip python3-venv python3-tk git
+sudo apt install -y python3 python3-pip python3-venv python3-tk git screen
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -382,7 +382,60 @@ necessárias, depois chama o fluxo apropriado. As etapas são sequenciais; o
 percentual de progresso só avança ao terminar uma tarefa, portanto pode ficar
 parado enquanto uma segmentação longa está em execução.
 
-### 5.1. O que é feito em cada grupo
+### 5.1. Executar em um servidor Ubuntu com `screen`
+
+Uma execução iniciada diretamente no SSH pode ser interrompida quando a
+conexão cai ou o terminal é fechado. O `screen` cria uma sessão de terminal
+que continua ativa no servidor, permitindo sair e voltar sem interromper a
+segmentação. Isso só funciona enquanto o servidor estiver ligado; a sessão não
+continua após um desligamento ou reinicialização. Instale o `screen` uma vez,
+caso ainda não esteja instalado:
+
+```bash
+sudo apt update
+sudo apt install -y screen
+```
+
+1. Conecte-se ao servidor por SSH, entre na pasta do repositório e crie a
+   sessão chamada `autosseg`:
+
+   ```bash
+   cd /caminho/para/Codigos_AutoSegmentacao
+   screen -S autosseg
+   ```
+
+2. Já dentro da sessão `autosseg`, ative o ambiente virtual e inicie o
+   processamento. Troque o caminho pelo da pasta DICOM que preparou:
+
+   ```bash
+   source .venv/bin/activate
+   bash ./Process_DICOMFolder.sh "/caminho/para/META01"
+   ```
+
+3. Enquanto a segmentação estiver rodando, para sair sem interrompê-la,
+   pressione `Ctrl+A`, solte as teclas e depois pressione `D`. O terminal
+   voltará ao SSH e mostrará uma mensagem indicando que a sessão foi
+   desconectada. **Não use `Ctrl+C` para sair:** esse atalho interrompe o
+   processamento. Depois de desconectar, você pode fechar a conexão SSH.
+
+4. Para conferir as sessões existentes, use:
+
+   ```bash
+   screen -ls
+   ```
+
+5. Para voltar à sessão e acompanhar a execução, conecte-se ao servidor e use:
+
+   ```bash
+   screen -r autosseg
+   ```
+
+Quando o processamento terminar, reconecte-se para conferir a mensagem final.
+Para encerrar a sessão, digite `exit` dentro dela. Use uma sessão `autosseg`
+por vez; se ela já estiver em uso, retorne a ela em vez de iniciar outra com o
+mesmo nome.
+
+### 5.2. O que é feito em cada grupo
 
 **MAMA**
 
@@ -428,7 +481,7 @@ entra no arquivo final.
 O grupo PELVE usa as mesmas tarefas e regras do fluxo META. A diferença é o
 nome do arquivo final: `GrupoPELVE.dcm`.
 
-### 5.2. Retomada, arquivos existentes e falhas
+### 5.3. Retomada, arquivos existentes e falhas
 
 - Um RTSTRUCT intermediário existente, não vazio e com o nome esperado pode
   ser reutilizado, evitando repetir a tarefa correspondente.
